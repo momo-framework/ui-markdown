@@ -1,0 +1,31 @@
+@layer momo.components {
+  .m-markdown { color: var(--m-text-default); font-size: var(--m-font-size-md); line-height: var(--m-font-leading-normal); overflow-wrap: anywhere; }
+  .m-markdown > :first-child { margin-block-start: 0; }
+  .m-markdown > :last-child { margin-block-end: 0; }
+  .m-markdown :is(p, ul, ol, blockquote, pre, table, hr) { margin-block: 0 var(--m-space-md); }
+  .m-markdown :is(h1, h2, h3, h4, h5, h6) { margin-block: var(--m-space-lg) var(--m-space-sm); font-weight: var(--m-font-weight-strong); line-height: var(--m-font-leading-tight); }
+  .m-markdown h1 { font-size: var(--m-font-size-xxl); }
+  .m-markdown h2 { font-size: var(--m-font-size-xl, var(--m-font-size-lg)); }
+  .m-markdown h3 { font-size: var(--m-font-size-lg); }
+  .m-markdown :is(h4, h5, h6) { font-size: var(--m-font-size-md); }
+  .m-markdown :is(ul, ol) { padding-inline-start: var(--m-space-xl); }
+  .m-markdown li + li { margin-block-start: var(--m-space-xxs); }
+  .m-markdown li:has(> input[type='checkbox']) { list-style: none; margin-inline-start: calc(-1 * var(--m-space-lg)); }
+  .m-markdown li > input[type='checkbox'] { margin-inline-end: var(--m-space-xs); vertical-align: middle; accent-color: var(--m-primary-solid); }
+  .m-markdown a { color: var(--m-primary-text); text-decoration: underline; text-underline-offset: 0.15em; }
+  .m-markdown blockquote { padding-inline-start: var(--m-space-md); border-inline-start: 3px solid var(--m-border-default); color: var(--m-text-muted); }
+  .m-markdown code { padding: 0.1em 0.35em; border-radius: var(--m-radius-sm); background: var(--m-surface-sunken); font-family: var(--m-font-mono); font-size: 0.9em; }
+  .m-markdown pre { padding: var(--m-space-md); overflow-x: auto; border-radius: var(--m-radius-control); background: var(--m-surface-sunken); }
+  .m-markdown pre code { padding: 0; background: none; }
+  .m-markdown hr { border: 0; border-block-start: var(--m-border-width) solid var(--m-border-subtle); }
+  .m-markdown table { display: block; max-inline-size: 100%; overflow-x: auto; border-collapse: collapse; }
+  .m-markdown :is(th, td) { padding: var(--m-space-xs) var(--m-space-sm); border: var(--m-border-width) solid var(--m-border-subtle); text-align: start; }
+  .m-markdown th { font-weight: var(--m-font-weight-strong); background: var(--m-surface-sunken); }
+  .m-markdown img { max-inline-size: 100%; }
+
+  .m-markdown-editor { display: flex; flex-direction: column; min-inline-size: 0; }
+  .m-markdown-editor [data-scope='markdown-editor'][data-part='toolbar'] { display: flex; flex-wrap: wrap; align-items: center; gap: var(--m-space-xxs); padding-block: var(--m-space-xs); }
+  .m-markdown-editor [data-part='separator'] { inline-size: var(--m-border-width); block-size: 1.25rem; margin-inline: var(--m-space-xs); background: var(--m-border-subtle); }
+  .m-markdown-editor [data-scope='markdown-editor'][data-part='input'] { inline-size: 100%; font-family: var(--m-font-mono); resize: vertical; }
+  .m-markdown-editor [data-scope='markdown-editor'][data-part='preview'] { min-block-size: 8rem; padding: var(--m-space-md); border: var(--m-border-width) solid var(--m-border-subtle); border-radius: var(--m-radius-control); }
+}

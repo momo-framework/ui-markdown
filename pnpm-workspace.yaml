@@ -1,0 +1,7 @@
+autoInstallPeers: false
+
+minimumReleaseAgeExclude:
+  - '@momo-framework/*'
+
+allowBuilds:
+  esbuild: true
