@@ -1,0 +1,19 @@
+{
+  "set": "@iconify-json/lucide",
+  "export": "ICONS",
+  "icons": {
+    "heading": "heading",
+    "bold": "bold",
+    "italic": "italic",
+    "strike": "strikethrough",
+    "bullet": "list",
+    "number": "list-ordered",
+    "task": "list-todo",
+    "quote": "quote",
+    "code": "code",
+    "link": "link",
+    "table": "table",
+    "rule": "minus",
+    "field": "braces"
+  }
+}

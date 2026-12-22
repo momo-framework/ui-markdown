@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { renderMarkdown } from '../src/render.ts'
 import { block, continueList, field, indent, insert, link, prefix, table, wrap } from '../src/edit.ts'
 
 const at = (text: string, start: number, end = start) => ({ text, start, end })
@@ -8,8 +9,29 @@ describe('editing markdown', () => {
     expect(wrap(at('say hi', 4, 6), 'bold')).toEqual(at('say **hi**', 6, 8))
     expect(wrap(at('say **hi**', 6, 8), 'bold')).toEqual(at('say hi', 4, 6))
     expect(wrap(at('', 0), 'code')).toEqual(at('``', 1))
+    expect(wrap(at('``', 1), 'code')).toEqual(at('', 0))
     expect(wrap(at('a', 0, 1), 'strike').text).toBe('~~a~~')
     expect(wrap(at('a', 0, 1), 'italic').text).toBe('_a_')
+  })
+
+  it.each(['x', 'a `b` c', '`b`', '``', 'a `` b ` c', ' x '])('keeps the code %j whole behind a fence it does not hold, and takes the fence off', (code) => {
+    const wrapped = wrap(at(`see ${code} now`, 4, 4 + code.length), 'code')
+    expect(wrapped.text.slice(wrapped.start, wrapped.end)).toBe(code)
+    expect(renderMarkdown(wrapped.text)).toBe(`<p>see <code>${code}</code> now</p>`)
+    expect(wrap(wrapped, 'code')).toEqual(at(`see ${code} now`, 4, 4 + code.length))
+  })
+
+  it('takes the numbers of a list off and gives the selection back', () => {
+    const start = at('one\ntwo', 1, 6)
+    const numbered = prefix(start, 'number')
+    expect(numbered).toEqual(at('1. one\n2. two', 4, 12))
+    expect(prefix(numbered, 'number')).toEqual(start)
+    expect(prefix(at('9. i\n10. j', 0, 10), 'number')).toEqual(at('i\nj', 0, 3))
+  })
+
+  it('leaves the line after the chosen line break alone', () => {
+    expect(prefix(at('one\ntwo', 0, 4), 'quote')).toEqual(at('> one\ntwo', 2, 6))
+    expect(indent(at('- a\n- b\n- c', 4, 8), false)).toEqual(at('- a\n  - b\n- c', 6, 10))
   })
 
   it('starts every chosen line as a block and takes it back', () => {
@@ -47,9 +69,11 @@ describe('editing markdown', () => {
   })
 
   it('moves lines in and out by two spaces', () => {
-    expect(indent(at('- a\n- b', 2, 7), false)).toEqual(at('  - a\n  - b', 4, 11))
+    expect(indent(at('- x\n- a\n- b', 6, 11), false)).toEqual(at('- x\n  - a\n  - b', 8, 15))
     expect(indent(at('  - a', 4), true)).toEqual(at('- a', 2))
-    expect(indent(at('- a', 0), true)).toEqual(at('- a', 0))
+    expect(indent(at('- a', 0), true)).toBeNull()
+    expect(indent(at('- a', 0), false)).toBeNull()
+    expect(indent(at('- a\n  - b', 9), false)).toBeNull()
     expect(indent(at(' x', 0, 0), true)).toEqual(at('x', 0))
   })
 })

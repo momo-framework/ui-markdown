@@ -1,0 +1,7 @@
+[
+  {"name": "booleans and zero are values, null is not", "text": "{{yes}} {{no}} {{zero}} {{none}} {{unknown}} {{empty}}.", "values": {"yes": true, "no": false, "zero": 0, "none": null, "empty": ""}, "filled": "1 0 0 {{none}} {{unknown}} .", "fields": ["yes", "no", "zero", "none", "unknown", "empty"]},
+  {"name": "every kind of line break becomes one space", "text": "{{a}}|{{b}}|{{c}}|{{d}}", "values": {"a": "1\r\n2", "b": "1\r2", "c": "1\u20282\u00853", "d": "1\n\n2"}, "filled": "1 2|1 2|1 2 3|1  2", "fields": ["a", "b", "c", "d"]},
+  {"name": "letters of any alphabet are kept and may name a field", "text": "{{անուն}} {{ имя.полное }}", "values": {"անուն": "Անի «Սարգսյան» 😀", "имя.полное": "Ани"}, "filled": "Անի «Սարգսյան» 😀 Ани", "fields": ["անուն", "имя.полное"]},
+  {"name": "code and escaped fields stay as they are written", "text": "{{a}} `{{b}}` \\{{c}} \\\\{{d}}\n\n```\n{{e}}\n```\n\n    {{f}}\n\n{{g}}", "values": {"a": 1, "b": 2, "c": 3, "d": 4, "e": 5, "f": 6, "g": 7}, "filled": "1 `{{b}}` \\{{c}} \\\\4\n\n```\n{{e}}\n```\n\n    {{f}}\n\n7", "fields": ["a", "d", "g"]},
+  {"name": "a value never becomes a link, a table cell or a tag", "text": "| {{name}} |\n| --- |\n| [{{label}}]({{path}}) |", "values": {"name": "a | b", "label": "x](javascript:alert(1))", "path": "/a_b"}, "filled": "| a \\| b |\n| --- |\n| [x\\]\\(javascript:alert\\(1\\)\\)](/a\\_b) |", "fields": ["name", "label", "path"]}
+]

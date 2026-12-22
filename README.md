@@ -102,7 +102,7 @@ pnpm storybook
 
 ## Status
 
-Version 0.1.0, first release. Works with `@momo-framework/ui` 0.20.
+Version 0.2.0, maintained. Works with `@momo-framework/ui` 0.21 and 0.22, the Nuxt module needs `@momo-framework/nuxt` 0.12.
 
 ## License
 
