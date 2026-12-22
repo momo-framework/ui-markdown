@@ -11,6 +11,7 @@
 - `fillMarkdown` and `markdownFields` skip the fields in code and `\{{escaped}}` ones, so a letter can show a field as an example. Both read a text the same way.
 - `MMarkdown` puts off a text that takes over 8 ms to render: 100 KB take 300 ms and used to hold up every key. The first render and the server stay synchronous.
 - Tab leaves the editor when the item of a list cannot move further, and after Escape. A screen reader hears how.
+- The package no longer holds source maps, so the archive is 30 KB instead of 39 KB. The sources are in the repository under the tag of the release.
 
 ### Fixed
 
