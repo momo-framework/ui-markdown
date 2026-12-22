@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
+import type { MarkdownValue } from '../src/render.ts'
 import { escapeMarkdown, fillMarkdown, markdownFields, renderMarkdown } from '../src/render.ts'
+import shared from './fields.json'
 
 describe('rendering markdown', () => {
   it.each([
@@ -45,6 +47,11 @@ describe('fields in markdown', () => {
     expect(fillMarkdown(text, { a: 1, b: 2, c: 3, d: 4, e: 5, f: 6, g: 7 })).toBe('1 `{{b}}` \\{{c}} \\\\4\n\n```\n{{e}}\n```\n\n    {{f}}\n\n7')
     expect(markdownFields(text)).toEqual(['a', 'd', 'g'])
     expect(markdownFields('plain')).toEqual([])
+  })
+
+  it.each(shared)('fills like the momo-markdown package on the server: $name', ({ text, values, filled, fields }) => {
+    expect(fillMarkdown(text, values as Record<string, MarkdownValue>)).toBe(filled)
+    expect(markdownFields(text)).toEqual(fields)
   })
 
   it('lists every field once, in the order it first appears', () => {

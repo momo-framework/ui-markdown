@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Fixed
+
+- `fillMarkdown` and `values` take booleans: `true` is `1` and `false` is `0`, as in the package `momo-markdown` on the server.
+- `escapeMarkdown` turns every kind of line break into a space, a lone CR and U+2028 included, and a field may be named in any alphabet.
+
 ## 0.2.0
 
 ### Changed

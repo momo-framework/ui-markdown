@@ -6,7 +6,9 @@ export interface MarkdownField {
   label: string
 }
 
-const FIELD = /(?<!\\)((?:\\\\)*)(\{\{\s*([\w.]+)\s*\}\})/g
+const FIELD = /(?<!\\)((?:\\\\)*)(\{\{\s*([\p{L}\p{N}_.]+)\s*\}\})/gu
+
+const LINE_BREAK = /\r\n|[\n\v\f\r\u0085\u2028\u2029]/g
 
 const CODE = new Set(['codeText', 'codeFenced', 'codeIndented'])
 
@@ -14,13 +16,15 @@ const MAYBE_CODE = /`|~~~|^(?: {4}| {0,3}\t)/m
 
 const SPECIAL = /[\\`*_{}[\]()#+\-.!|<>~]/g
 
+export type MarkdownValue = string | number | boolean | null | undefined
+
 export function renderMarkdown(text: string): string {
   return micromark(text, { extensions: [gfm()], htmlExtensions: [gfmHtml()] })
     .replaceAll('<a href=', '<a rel="noopener noreferrer" href=')
 }
 
 export function escapeMarkdown(text: string): string {
-  return text.replace(SPECIAL, '\\$&').replace(/\r?\n/g, ' ')
+  return text.replace(SPECIAL, '\\$&').replace(LINE_BREAK, ' ')
 }
 
 function codeIn(text: string): [number, number][] {
@@ -41,10 +45,10 @@ function replaceFields(text: string, replace: (whole: string, key: string) => st
   ))
 }
 
-export function fillMarkdown(text: string, values: Readonly<Record<string, string | number | null | undefined>>): string {
+export function fillMarkdown(text: string, values: Readonly<Record<string, MarkdownValue>>): string {
   return replaceFields(text, (whole, key) => {
     const value = values[key]
-    return value === null || value === undefined ? whole : escapeMarkdown(String(value))
+    return value === null || value === undefined ? whole : escapeMarkdown(String(typeof value === 'boolean' ? Number(value) : value))
   })
 }
 

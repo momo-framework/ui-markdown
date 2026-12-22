@@ -28,4 +28,4 @@ export default MomoMarkdown
 
 export { Markdown, MarkdownEditor }
 export { escapeMarkdown, fillMarkdown, markdownFields, renderMarkdown } from './render.ts'
-export type { MarkdownField } from './render.ts'
+export type { MarkdownField, MarkdownValue } from './render.ts'
