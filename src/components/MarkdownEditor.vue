@@ -82,10 +82,14 @@ async function apply(change: (draft: Draft) => Draft) {
   input.setSelectionRange(next.start, next.end)
 }
 
+let released = false
+
 function key(event: KeyboardEvent) {
-  if (locked.value) {
+  if (locked.value || event.isComposing) {
     return
   }
+  const leaving = released
+  released = event.key === 'Escape' || (released && event.key === 'Shift')
   const own = event.ctrlKey || event.metaKey
   const tool = own && !event.altKey ? shortcuts.value.get(event.key.toLowerCase()) : undefined
   if (tool) {
@@ -103,9 +107,12 @@ function key(event: KeyboardEvent) {
     }
     return
   }
-  if (event.key === 'Tab' && !own && continueList({ ...draft, start: draft.end }) !== null) {
-    event.preventDefault()
-    void apply(current => indent(current, event.shiftKey))
+  if (event.key === 'Tab' && !own && !leaving && continueList({ ...draft, start: draft.end }) !== null) {
+    const next = indent(draft, event.shiftKey)
+    if (next) {
+      event.preventDefault()
+      void apply(() => next)
+    }
   }
 }
 </script>
@@ -192,6 +199,7 @@ function key(event: KeyboardEvent) {
             :readonly="readonly"
             :required="required"
             spellcheck="true"
+            :aria-description="locked ? undefined : t('leave')"
             @keydown="key"
           />
         </template>

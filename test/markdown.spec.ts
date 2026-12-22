@@ -1,7 +1,7 @@
 import { CONFIG, createConfig } from '@momo-framework/ui'
 import { mount } from '@vue/test-utils'
-import { createApp, h, nextTick } from 'vue'
-import { describe, expect, it } from 'vitest'
+import { createApp, h, nextTick, reactive } from 'vue'
+import { describe, expect, it, vi } from 'vitest'
 import MomoMarkdown, { Markdown, MarkdownEditor } from '../src/index.ts'
 import { useMarkdownText } from '../src/messages.ts'
 
@@ -26,6 +26,36 @@ describe('the markdown view', () => {
     const wrapper = mount(Markdown, { props: { value: '**{{name}}** agrees', values: { name: 'Anna' } } })
     expect(wrapper.html()).toContain('<strong>Anna</strong> agrees')
     expect(wrapper.attributes('class')).toContain('m-markdown')
+  })
+
+  it('puts off a long text while it is typed and drops the answers it outran', async () => {
+    vi.useFakeTimers()
+    let clock = 0
+    const now = vi.spyOn(performance, 'now').mockImplementation(() => (clock += 100))
+    const wrapper = mount(Markdown, { props: { value: 'one' } })
+    expect(wrapper.text()).toBe('one')
+    await wrapper.setProps({ value: 'two' })
+    vi.advanceTimersByTime(199)
+    await wrapper.setProps({ value: 'three' })
+    vi.advanceTimersByTime(199)
+    await nextTick()
+    expect(wrapper.text()).toBe('one')
+    vi.advanceTimersByTime(1)
+    await nextTick()
+    expect(wrapper.text()).toBe('three')
+    await wrapper.setProps({ value: 'four' })
+    wrapper.unmount()
+    expect(vi.getTimerCount()).toBe(0)
+    now.mockRestore()
+    vi.useRealTimers()
+  })
+
+  it('follows values changed in place', async () => {
+    const values = reactive({ name: 'Anna' })
+    const wrapper = mount(Markdown, { props: { value: '{{name}}', values } })
+    values.name = 'Mariam'
+    await nextTick()
+    expect(wrapper.text()).toBe('Mariam')
   })
 
   it('renders without values', () => {
@@ -75,6 +105,37 @@ describe('the markdown editor', () => {
     await wrapper.get('textarea').trigger('keydown', { key: 'Tab', shiftKey: true })
     await nextTick()
     expect(wrapper.props('modelValue')).toBe('- one\n- ')
+  })
+
+  it('does nothing while an input method composes a word', async () => {
+    const wrapper = open({ modelValue: '- one' })
+    await choose(wrapper, 5)
+    await wrapper.get('textarea').trigger('keydown', { key: 'Enter', isComposing: true })
+    expect(wrapper.props('modelValue')).toBe('- one')
+  })
+
+  it('lets Tab leave a list that cannot move, and after Escape', async () => {
+    const wrapper = open({ modelValue: '- one\n- two' })
+    const press = async (key: string, shiftKey = false) => {
+      const event = new KeyboardEvent('keydown', { key, shiftKey, bubbles: true, cancelable: true })
+      area(wrapper).dispatchEvent(event)
+      await nextTick()
+      await nextTick()
+      return event.defaultPrevented
+    }
+    expect(area(wrapper).getAttribute('aria-description')).toContain('Escape')
+    await choose(wrapper, 5)
+    expect(await press('Tab')).toBe(false)
+    await choose(wrapper, 11)
+    expect(await press('Tab', true)).toBe(false)
+    expect(await press('Tab')).toBe(true)
+    expect(await press('Tab')).toBe(false)
+    expect(wrapper.props('modelValue')).toBe('- one\n  - two')
+    await press('Escape')
+    await press('Shift')
+    expect(await press('Tab', true)).toBe(false)
+    expect(await press('Tab', true)).toBe(true)
+    expect(wrapper.props('modelValue')).toBe('- one\n- two')
   })
 
   it('leaves plain Enter, Shift+Enter and Tab outside a list to the browser', async () => {

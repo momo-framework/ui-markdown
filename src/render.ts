@@ -1,4 +1,4 @@
-import { micromark } from 'micromark'
+import { micromark, parse, postprocess, preprocess } from 'micromark'
 import { gfm, gfmHtml } from 'micromark-extension-gfm'
 
 export interface MarkdownField {
@@ -6,7 +6,11 @@ export interface MarkdownField {
   label: string
 }
 
-const FIELD = /\{\{\s*([\w.]+)\s*\}\}/g
+const FIELD = /(?<!\\)((?:\\\\)*)(\{\{\s*([\w.]+)\s*\}\})/g
+
+const CODE = new Set(['codeText', 'codeFenced', 'codeIndented'])
+
+const MAYBE_CODE = /`|~~~|^(?: {4}| {0,3}\t)/m
 
 const SPECIAL = /[\\`*_{}[\]()#+\-.!|<>~]/g
 
@@ -19,13 +23,36 @@ export function escapeMarkdown(text: string): string {
   return text.replace(SPECIAL, '\\$&').replace(/\r?\n/g, ' ')
 }
 
+function codeIn(text: string): [number, number][] {
+  if (!MAYBE_CODE.test(text)) {
+    return []
+  }
+  const events = postprocess(parse({ extensions: [gfm()] }).document().write(preprocess()(text, undefined, true)))
+  return events.filter(([kind, token]) => kind === 'enter' && CODE.has(token.type)).map(([, token]) => [token.start.offset, token.end.offset])
+}
+
+function replaceFields(text: string, replace: (whole: string, key: string) => string): string {
+  if (text.search(FIELD) < 0) {
+    return text
+  }
+  const code = codeIn(text)
+  return text.replace(FIELD, (whole, slashes: string, field: string, key: string, at: number) => (
+    code.some(([start, end]) => at >= start && at < end) ? whole : slashes + replace(field, key)
+  ))
+}
+
 export function fillMarkdown(text: string, values: Readonly<Record<string, string | number | null | undefined>>): string {
-  return text.replace(FIELD, (whole, key: string) => {
+  return replaceFields(text, (whole, key) => {
     const value = values[key]
     return value === null || value === undefined ? whole : escapeMarkdown(String(value))
   })
 }
 
 export function markdownFields(text: string): string[] {
-  return [...new Set([...text.matchAll(FIELD)].map(match => String(match[1])))]
+  const keys = new Set<string>()
+  replaceFields(text, (whole, key) => {
+    keys.add(key)
+    return whole
+  })
+  return [...keys]
 }

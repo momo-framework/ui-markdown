@@ -40,6 +40,13 @@ describe('fields in markdown', () => {
     expect(renderMarkdown(fillMarkdown('{{name}}', { name: '<script>' }))).toBe('<p>&lt;script&gt;</p>')
   })
 
+  it('leaves the fields of code and escaped fields as they are, and lists the same fields it fills', () => {
+    const text = '{{a}} `{{b}}` \\{{c}} \\\\{{d}}\n\n```\n{{e}}\n```\n\n    {{f}}\n\n{{g}}'
+    expect(fillMarkdown(text, { a: 1, b: 2, c: 3, d: 4, e: 5, f: 6, g: 7 })).toBe('1 `{{b}}` \\{{c}} \\\\4\n\n```\n{{e}}\n```\n\n    {{f}}\n\n7')
+    expect(markdownFields(text)).toEqual(['a', 'd', 'g'])
+    expect(markdownFields('plain')).toEqual([])
+  })
+
   it('lists every field once, in the order it first appears', () => {
     expect(markdownFields('{{b}} {{ a }} {{b}}')).toEqual(['b', 'a'])
   })

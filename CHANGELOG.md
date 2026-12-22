@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- `fillMarkdown` and `markdownFields` skip the fields in code and `\{{escaped}}` ones, so a letter can show a field as an example. Both read a text the same way.
+- `MMarkdown` puts off a text that takes over 8 ms to render: 100 KB take 300 ms and used to hold up every key. The first render and the server stay synchronous.
+- Tab leaves the editor when the item of a list cannot move further, and after Escape. A screen reader hears how.
+
+### Fixed
+
+- "Numbered list" takes the numbers off a list instead of adding `1. 1.`, and gives the selection back.
+- A selection that ends with a line break no longer changes the line after it.
+- "Code" picks a fence longer than the backticks in the chosen text.
+- Enter that confirms a word of an input method no longer continues a list.
+
 ## 0.1.0
 
 - `MMarkdown` shows CommonMark and GFM through micromark: tables, task lists, strikethrough, bare links; raw HTML escaped, unsafe links dropped, `rel="noopener noreferrer"` on links.

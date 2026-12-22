@@ -8,15 +8,11 @@ export type Mark = 'bold' | 'italic' | 'strike' | 'code'
 
 export type Block = 'heading' | 'bullet' | 'number' | 'task' | 'quote'
 
-const MARKS: Record<Mark, string> = { bold: '**', italic: '_', strike: '~~', code: '`' }
+const MARKS: Record<Exclude<Mark, 'code'>, string> = { bold: '**', italic: '_', strike: '~~' }
 
 const PREFIXES: Record<Block, string> = { heading: '## ', bullet: '- ', number: '1. ', task: '- [ ] ', quote: '> ' }
 
 const LIST_ITEM = /^(\s*)(?:([-*+])(\s+\[[ xX]\])?|(\d+)([.)]))\s+/
-
-function firstLength(lines: string[]): number {
-  return lines.slice(0, 1).join('').length
-}
 
 function lineStart(text: string, at: number): number {
   return text.lastIndexOf('\n', at - 1) + 1
@@ -27,7 +23,50 @@ function lineEnd(text: string, at: number): number {
   return end === -1 ? text.length : end
 }
 
+function rewrite(draft: Draft, change: (line: string, index: number) => string): Draft {
+  const from = lineStart(draft.text, draft.start)
+  const last = draft.end > draft.start && draft.text[draft.end - 1] === '\n' ? draft.end - 1 : draft.end
+  const to = lineEnd(draft.text, last)
+  const lines = draft.text.slice(from, to).split('\n')
+  const changed = lines.map(change)
+  const text = changed.join('\n')
+  const place = (at: number) => {
+    if (at > to) {
+      return at + text.length - (to - from)
+    }
+    const index = draft.text.slice(from, at).split('\n').length - 1
+    const before = (list: string[]) => from + list.slice(0, index).reduce((sum, line) => sum + line.length + 1, 0)
+    const [line, now] = [lines[index], changed[index]] as [string, string]
+    return before(changed) + Math.max(0, at - before(lines) + now.length - line.length)
+  }
+  return { text: draft.text.slice(0, from) + text + draft.text.slice(to), start: place(draft.start), end: place(draft.end) }
+}
+
+function wrapCode(draft: Draft): Draft {
+  const chosen = draft.text.slice(draft.start, draft.end)
+  const head = draft.text.slice(0, draft.start)
+  const tail = draft.text.slice(draft.end)
+  const [open, ticks] = (/(?<!`)(`+) ?$/.exec(head) ?? []) as [string?, string?]
+  const [close, closing] = (/^ ?(`+)(?!`)/.exec(tail) ?? []) as [string?, string?]
+  const runs = (chosen.match(/`+/g) ?? []).map(run => run.length)
+  if (open && close && ticks === closing && !runs.includes((ticks as string).length)) {
+    const start = draft.start - open.length
+    return { text: head.slice(0, start) + chosen + tail.slice(close.length), start, end: start + chosen.length }
+  }
+  let length = 1
+  while (runs.includes(length)) {
+    length++
+  }
+  const pad = /^`|`$|^ .*\S.* $/.test(chosen) ? ' ' : ''
+  const edge = '`'.repeat(length)
+  const start = draft.start + length + pad.length
+  return { text: `${head}${edge}${pad}${chosen}${pad}${edge}${tail}`, start, end: start + chosen.length }
+}
+
 export function wrap(draft: Draft, mark: Mark): Draft {
+  if (mark === 'code') {
+    return wrapCode(draft)
+  }
   const edge = MARKS[mark]
   const chosen = draft.text.slice(draft.start, draft.end)
   const before = draft.text.slice(draft.start - edge.length, draft.start)
@@ -47,25 +86,19 @@ export function wrap(draft: Draft, mark: Mark): Draft {
 }
 
 export function prefix(draft: Draft, block: Block): Draft {
-  const from = lineStart(draft.text, draft.start)
-  const to = lineEnd(draft.text, draft.end)
-  const lines = draft.text.slice(from, to).split('\n')
   const own = PREFIXES[block]
-  const marked = lines.every(line => line.startsWith(own))
-  const changed = lines.map((line, index) => {
+  const marker = block === 'number' ? /^\d+\. / : own
+  let marked = true
+  rewrite(draft, (line) => {
+    marked &&= typeof marker === 'string' ? line.startsWith(marker) : marker.test(line)
+    return line
+  })
+  return rewrite(draft, (line, index) => {
     if (marked) {
-      return line.slice(own.length)
+      return line.replace(marker, '')
     }
     return block === 'number' ? `${index + 1}. ${line}` : own + line
   })
-  const text = changed.join('\n')
-  const grown = text.length - (to - from)
-  const first = firstLength(changed) - firstLength(lines)
-  return {
-    text: draft.text.slice(0, from) + text + draft.text.slice(to),
-    start: Math.max(from, draft.start + first),
-    end: draft.end + grown,
-  }
 }
 
 export function insert(draft: Draft, piece: string, select: [number, number] = [piece.length, piece.length]): Draft {
@@ -119,16 +152,12 @@ export function continueList(draft: Draft): Draft | null {
   return insert(draft, `\n${indent}${next}`)
 }
 
-export function indent(draft: Draft, back: boolean): Draft {
+const depthOf = (line: string) => (/^ */.exec(line) as RegExpExecArray)[0].length
+
+export function indent(draft: Draft, back: boolean): Draft | null {
   const from = lineStart(draft.text, draft.start)
-  const to = lineEnd(draft.text, draft.end)
-  const lines = draft.text.slice(from, to).split('\n')
-  const changed = lines.map(line => (back ? line.replace(/^ {1,2}/, '') : `  ${line}`))
-  const text = changed.join('\n')
-  const first = firstLength(changed) - firstLength(lines)
-  return {
-    text: draft.text.slice(0, from) + text + draft.text.slice(to),
-    start: Math.max(from, draft.start + first),
-    end: Math.max(from, draft.end + text.length - (to - from)),
-  }
+  const line = draft.text.slice(from, lineEnd(draft.text, draft.start))
+  const above = draft.text.slice(0, from).split('\n').filter(text => LIST_ITEM.test(`${text} `)).at(-1)
+  const movable = back ? depthOf(line) > 0 : above !== undefined && depthOf(line) <= depthOf(above)
+  return movable ? rewrite(draft, text => (back ? text.replace(/^ {1,2}/, '') : `  ${text}`)) : null
 }
