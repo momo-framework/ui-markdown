@@ -1,12 +1,5 @@
 # Changelog
 
-## Unreleased
-
-### Fixed
-
-- `fillMarkdown` and `values` take booleans: `true` is `1` and `false` is `0`, as in the package `momo-markdown` on the server.
-- `escapeMarkdown` turns every kind of line break into a space, a lone CR and U+2028 included, and a field may be named in any alphabet.
-
 ## 0.2.0
 
 ### Changed
@@ -20,6 +13,8 @@
 
 ### Fixed
 
+- `fillMarkdown` and `values` take booleans: `true` is `1` and `false` is `0`, as in the package `momo-markdown` on the server.
+- `escapeMarkdown` turns every kind of line break into a space, a lone CR and U+2028 included, and a field may be named in any alphabet.
 - `styles: false` of the Nuxt module leaves out the CSS of the package, and `styles: true` keeps it with `unstyled: true` of the kit. The option used to do nothing.
 - "Numbered list" takes the numbers off a list instead of adding `1. 1.`, and gives the selection back.
 - A selection that ends with a line break no longer changes the line after it.
