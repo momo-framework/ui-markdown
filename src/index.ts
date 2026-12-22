@@ -2,6 +2,13 @@ import type { App, Plugin } from 'vue'
 import Markdown from './components/Markdown.vue'
 import MarkdownEditor from './components/MarkdownEditor.vue'
 
+declare module '@momo-framework/ui' {
+  interface PartNames {
+    'markdown': 'root'
+    'markdown-editor': 'root' | 'toolbar' | 'input' | 'preview'
+  }
+}
+
 export const components = { Markdown, MarkdownEditor }
 
 export interface MomoMarkdownOptions {
